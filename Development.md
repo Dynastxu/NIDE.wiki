@@ -44,6 +44,8 @@ npm run build:win    # 打包（另有 build:mac / build:linux）
   （见 [插件系统](Plugin-System)）。
 - 切换语言会重建窗口并丢掉未保存的编辑器内容，属于刻意设计
   （见 [本地化](Localization)）。
+- 日志一律走 `loggerFor(scope)`，不直接 `console.log`；文案用英文，结构化字段放第二个
+  参数。级别用 `NIDE_LOG_LEVEL=debug` 打开（见 [日志](Logging)）。
 - 测试跑不起来时（`spawn EPERM`）是沙箱不允许 esbuild 起子进程，不是代码问题。
 
 ---

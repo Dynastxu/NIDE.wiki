@@ -22,6 +22,8 @@
 - **插件宿主** —— 扫描内置/第三方插件目录、注册视图贡献点与权限、带路径穿越防护的
   沙箱文件 API；插件 UI 由渲染进程在构建期用 `import.meta.glob` 打包（见 [插件系统](Plugin-System)）
 - **本地化** —— 四层机制（宿主词条表、语言包插件、插件 manifest 文案、Monaco NLS，见 [本地化](Localization)）
+- **日志系统** —— 门面（`src/shared/logger`）+ electron-log 落盘与轮转，三个进程写同一份
+  文件，带崩溃兜底与 `NIDE_LOG_LEVEL` 级别开关（见 [日志](Logging)）
 - **工程门禁** —— typecheck / lint / 测试三个脚本已接进 `npm run check`（见 [开发与命令](Development)）
 - **设置窗口** —— 左树 + 右页的全局设置；语言可切换，插件可查看与启用/禁用（见 [设置窗口](Settings-Window)）
 
