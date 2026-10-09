@@ -46,6 +46,8 @@ npm run build:win    # 打包（另有 build:mac / build:linux）
   （见 [本地化](Localization)）。
 - 日志一律走 `loggerFor(scope)`，不直接 `console.log`；文案用英文，结构化字段放第二个
   参数。级别用 `NIDE_LOG_LEVEL=debug` 打开（见 [日志](Logging)）。
+- 想定位屏幕上某个元素是哪个组件的哪一行渲染的，用 **Alt + 右键**点击它，弹出组件栈后
+  选一行即可跳到编辑器（见 [开发期元素溯源](Dev-Source-Navigation)）。
 - 测试跑不起来时（`spawn EPERM`）是沙箱不允许 esbuild 起子进程，不是代码问题。
 
 ---

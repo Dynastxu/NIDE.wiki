@@ -13,11 +13,13 @@
 |---|---|
 | [项目现状](Project-Status) | 目标方向、已落地 / 尚未实现的完整清单 |
 | [窗口系统](Window-System) | 无边框窗口骨架、自绘标题栏、窗口种类与生命周期 |
+| [项目与欢迎窗口](Projects) | 打开过的文件夹、启动开哪个窗口、欢迎窗口 |
 | [设置窗口](Settings-Window) | 设置树、草稿模型、插件启用 / 禁用 |
 | [插件系统](Plugin-System) | manifest 契约、贡献点、宿主扫描与沙箱文件 API |
 | [本地化](Localization) | 四层本地化机制、逐 key 瀑布、语言包安装 |
 | [目录结构](Project-Layout) | 仓库各目录的职责 |
 | [开发与命令](Development) | 环境要求、npm 脚本 |
+| [开发期元素溯源](Dev-Source-Navigation) | Alt + 右键点击元素跳到对应源码 |
 | [测试](Testing) | 测试覆盖范围与需要人工验证的部分 |
 
 ## 快速开始
