@@ -19,7 +19,8 @@ src/
     services/                主进程服务
       file.service.ts        插件沙箱用的文件读写
       project-store.ts       「打开过的文件夹」持久化（userData）
-      project-files.service.ts  项目文件树读盘（逐层读目录、读文本文件）
+      project-files.service.ts  项目文件树读盘（逐层读目录、读文本文件、新建 / 重命名 / 删除）
+      project-config.service.ts 项目配置（.nide）：初始化、静默重建、配置更新
   preload/                   contextBridge 桥接层（同步暴露启动 locale、日志级别、窗口种类与项目路径）
   renderer/src/              渲染进程（React）
     logger/                  日志出口、console 接管、window 错误监听
@@ -32,15 +33,16 @@ src/
                              宿主内建视图的组件表也在这一层（HostSlot）
     ui/                      与功能无关的小组件：菜单行 / 下拉面板、右键菜单、确认框、内置图标外壳
     stores/                  zustand store
-    layout/ editor/ explorer/  工作台骨架、Monaco 与标签页、文件树
+    layout/ editor/ explorer/  工作台骨架、Monaco 与标签页、文件树（含新建 / 重命名的名字对话框、删除确认）
   shared/                    主进程与渲染进程共用的纯逻辑
     logger/                  日志门面：级别、消息形状、字段归一化
     i18n/                    宿主词条表、t()、语言包类型
     plugin-api/              插件契约（manifest schema、视图描述、插件清单、context、启用状态偏好）
-    project/                 项目契约：记录形状、列表增删、坏文件降级；文件树规则（files.ts）
+    project/                 项目契约：记录形状、列表增删、坏文件降级；文件树规则（files.ts）；
+                             项目配置（config.ts：.nide/config.yml 的形状与文本读写）
     window/                  窗口契约（种类、标题规则、IPC 通道、状态结构）
 plugins/builtin/<name>/      内置插件
-test/                        Vitest 测试
+test/                        Vitest 测试（按模块分组：main/ shared/ fixtures/）
 ```
 
 ## 各区域职责
@@ -52,20 +54,20 @@ test/                        Vitest 测试
 | `src/shared/logger/` | 日志门面：级别、消息形状、字段归一化 | [日志](Logging) |
 | `src/main/plugin-host/` | 插件宿主：扫描 manifest、注册贡献点；`preference.ts` 持久化启用状态；`host-views.ts` 登记**内建**视图 | [插件系统](Plugin-System) |
 | `src/main/i18n/` | 语言解析、语言包合并、manifest 文案解析 | [本地化](Localization) |
-| `src/main/services/` | 主进程服务：`file.service.ts`（插件沙箱读写）、`project-store.ts`（打开过的文件夹）、`project-files.service.ts`（项目文件读盘） | [项目与欢迎窗口](Projects) |
-| `src/main/ipc/project.ipc.ts` | 项目通道：列表 / 打开 / 目录对话框，以及项目文件的读盘通道（范围校验在这里） | [项目文件与编辑器](Project-Files) |
-| `src/shared/project/` | 项目契约与纯逻辑（列表增删、坏文件降级），以及文件树规则（`files.ts`） | [项目文件与编辑器](Project-Files) |
+| `src/main/services/` | 主进程服务：`file.service.ts`（插件沙箱读写）、`project-store.ts`（打开过的文件夹）、`project-files.service.ts`（项目文件读盘、新建 / 重命名 / 删除）、`project-config.service.ts`（`.nide` 的初始化与读写） | [项目与欢迎窗口](Projects) |
+| `src/main/ipc/project.ipc.ts` | 项目通道：列表 / 打开 / 目录对话框，以及项目文件与项目配置的读写通道（范围校验在这里） | [项目文件与编辑器](Project-Files) |
+| `src/shared/project/` | 项目契约与纯逻辑（列表增删、坏文件降级）、文件树规则（`files.ts`）与项目配置（`config.ts`） | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/window/` | 自绘标题栏、窗口按钮、设置下拉、标题规则；`MainMenu`（菜单栏）与 `ProjectSelector`（项目下拉） | [窗口系统](Window-System) |
 | `src/renderer/src/welcome/` | 欢迎窗口：左导航、项目列表、左下角设置按钮 | [项目与欢迎窗口](Projects) |
 | `src/renderer/src/settings/` | 设置树、页面注册表、各设置页 | [设置窗口](Settings-Window) |
 | `src/renderer/src/plugins/` | 插件 UI 加载与宿主上下文注入；`PluginsBrowser`（设置与欢迎窗口共用的插件界面）；`HostSlot`（内建视图的组件表） | [插件系统](Plugin-System) |
-| `src/renderer/src/explorer/` | 文件树界面（宿主内建视图） | [项目文件与编辑器](Project-Files) |
+| `src/renderer/src/explorer/` | 文件树界面（宿主内建视图）：行表渲染、右键菜单（新建 / 重命名 / 删除）、名字对话框 | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/editor/` | 中间主编辑区：标签页条、Monaco 与 model 生命周期、Diff 浮层 | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/ui/` | 与具体功能无关的小组件（菜单行 / 下拉面板、右键菜单、确认框、内置图标外壳） | [窗口系统](Window-System) |
 | `src/shared/plugin-api/` | 插件契约：manifest schema、视图描述、context、启用状态偏好 | [插件系统](Plugin-System) |
 | `src/shared/window/` | 窗口种类、标题规则、IPC 通道、状态结构 | [窗口系统](Window-System) |
 | `plugins/builtin/<name>/` | 内置插件（`ai-agent` 目前是空目录） | [插件系统](Plugin-System) |
-| `test/` | Vitest 测试 | [测试](Testing) |
+| `test/` | Vitest 测试，按被测模块分组（`test/shared/…`、`test/main/…`）：纯逻辑与能脱离 electron 的落盘行为 | [测试](Testing) |
 
 ---
 
