@@ -34,6 +34,8 @@ src/
     ui/                      与功能无关的小组件：菜单行 / 下拉面板、右键菜单、确认框、内置图标外壳
     stores/                  zustand store
     layout/ editor/ explorer/  工作台骨架、Monaco 与标签页、文件树（含新建 / 重命名的名字对话框、删除确认）
+    git/                     版本控制与提交两个占位页（内建视图，见 host-view/）
+    host-view/               内建视图的占位页外壳
   shared/                    主进程与渲染进程共用的纯逻辑
     logger/                  日志门面：级别、消息形状、字段归一化
     i18n/                    宿主词条表、t()、语言包类型
@@ -62,6 +64,8 @@ test/                        Vitest 测试（按模块分组：main/ shared/ fix
 | `src/renderer/src/settings/` | 设置树、页面注册表、各设置页 | [设置窗口](Settings-Window) |
 | `src/renderer/src/plugins/` | 插件 UI 加载与宿主上下文注入；`PluginsBrowser`（设置与欢迎窗口共用的插件界面）；`HostSlot`（内建视图的组件表） | [插件系统](Plugin-System) |
 | `src/renderer/src/explorer/` | 文件树界面（宿主内建视图）：行表渲染、右键菜单（新建 / 重命名 / 删除）、名字对话框 | [项目文件与编辑器](Project-Files) |
+| `src/renderer/src/git/` | 版本控制与提交两个占位页（宿主内建视图，目前各只有一行文案） | [项目文件与编辑器](Project-Files) |
+| `src/renderer/src/host-view/` | 内建视图的占位页外壳（整个视图只有一行文案，两个占位视图共用） | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/editor/` | 中间主编辑区：标签页条、Monaco 与 model 生命周期、Diff 浮层 | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/ui/` | 与具体功能无关的小组件（菜单行 / 下拉面板、右键菜单、确认框、内置图标外壳） | [窗口系统](Window-System) |
 | `src/shared/plugin-api/` | 插件契约：manifest schema、视图描述、context、启用状态偏好 | [插件系统](Plugin-System) |
