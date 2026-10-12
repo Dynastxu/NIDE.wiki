@@ -39,6 +39,8 @@ npm test
 | `test/shared/project/project-files.test.ts` | 文件树的纯逻辑（`src/shared/project/files.ts`）：格式判定、忽略表、路径包含、排序、名字校验 |
 | `test/shared/project/project-tree.test.ts` | 文件树的**行表构建与可见性判定**（`src/shared/project/tree.ts`）：子项有没有进行表、只看某一支、缩进辅助线 |
 | `test/shared/project/project-config.test.ts` | 项目配置的纯逻辑（`src/shared/project/config.ts`）：配置形状、路径校验、补丁应用、`config.yml` 的读写 |
+| `test/shared/project/project-switch.test.ts` | 「这次打开会不会丢掉一个已经打开的项目」（`isProjectSwitch`）：从欢迎窗口打开不问、重复打开同一个不问 |
+| `test/shared/confirm/confirm-contract.test.ts` | 二次确认契约的两个纯函数：`{ confirm: false }` 的判定（坏载荷一律按「要问」）与回答的形状校验 |
 | `test/main/services/project-files-rename.test.ts` | 重命名的写盘（`src/main/services/project-files.service.ts`）：不覆盖、不跟链接、根边界、只改大小写 |
 | `test/main/services/project-files-delete.test.ts` | 删除的写盘（同一模块）：根不能删、不跟链接（含目录链接）、根外删不掉、本来就不在算成功 |
 | `test/shared/plugin-api/plugin-preference.test.ts` | 插件启用状态偏好的纯逻辑（`src/shared/plugin-api/preference.ts`） |
@@ -46,9 +48,10 @@ npm test
 
 ## 未覆盖
 
-**未覆盖**：窗口重建、原生菜单、确认框、Monaco NLS 实际生效、IPC 往返、日志落盘与
-轮转、自定义标题栏的一切（拖拽、三个窗口按钮、设置下拉）、设置窗口（设置树、
-草稿模型、插件启用/禁用、右键菜单），以及三处**落盘与目录检查**：项目的
+**未覆盖**：窗口重建、原生菜单、确认框**本身**（它在主进程与渲染进程之间的一问一答：
+只有两侧的纯函数被测到，见上一节）、Monaco NLS 实际生效、IPC 往返、日志落盘与轮转、
+自定义标题栏的一切（拖拽、三个窗口按钮、设置下拉）、设置窗口（设置树、草稿模型、
+插件启用/禁用、右键菜单），以及三处**落盘与目录检查**：项目的
 （`src/main/services/project-store.ts`）、项目文件的读取与新建
 （`src/main/services/project-files.service.ts`，**写盘在这一层** —— 其中重命名与删除有
 测试，读取与新建还没有）、项目配置的（`src/main/services/project-config.service.ts`：
@@ -56,8 +59,9 @@ npm test
 它们依赖 electron 与 fs（重命名与删除那两份只依赖 fs）。
 
 **文件树与标签页本身也没有自动化测试**：树的展开 / 过滤 / 缩进辅助线 / 空目录不画箭头 /
-右键菜单与名字对话框、删除确认框、标签页切换、Monaco model 的生命周期全在渲染进程里，
-需要手动 `npm run dev` 验证（清单见 [项目文件与编辑器](Project-Files)）。
+右键菜单与名字对话框、标签页切换、Monaco model 的生命周期全在渲染进程里，
+需要手动 `npm run dev` 验证（清单见 [项目文件与编辑器](Project-Files)）。删除确认框也
+在那份清单里 —— 它现在由主进程问出来，界面只负责显示与转达。
 
 ## 与门禁的关系
 

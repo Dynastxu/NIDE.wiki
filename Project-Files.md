@@ -156,7 +156,7 @@
 
 | 项 | 决定 |
 |---|---|
-| 二次确认 | **必须有**。走通用确认框（`ConfirmDialog` 的 danger 配色，初始焦点在「取消」上），且不做「输入名字才能确认」那类仪式 —— 删一个文件要打一遍文件名，只会让人学会闭着眼睛照打 |
+| 二次确认 | **必须有**，且问在**主进程的动作出口上**（`project.ipc.ts` 的 `host:project-delete-entry`），不在右键菜单里：同一次删除也可能来自插件或以后的快捷键，问在按钮那一侧就只能管住界面上这一条路。用的是通用确认框（`ConfirmDialog` 的 danger 配色，初始焦点在「取消」上），且不做「输入名字才能确认」那类仪式 —— 删一个文件要打一遍文件名，只会让人学会闭着眼睛照打。用户取消时回一条 `cancelled`，界面什么都不提示（那不是失败） |
 | 目录 | **连同里面的东西一起删**。删一个非空目录还得先让人手清空，是把一步能做完的事拆成几步 |
 | 项目根 | **不能删**。树上的根那一行同样可以右键，所以这条在主进程里兜着（判据走 `filePathKey`，Windows 上 `d:\novel` 与 `D:\Novel` 是同一个根） |
 | 符号链接 | 拒绝。删链接本身无害，但 `recursive` 会**顺着链接**走进它指向的地方 —— 那可能在项目之外 |
@@ -349,9 +349,9 @@ overview: "overview"
 | `src/shared/project/config.ts` | `.nide/config.yml` 的契约与纯逻辑：配置形状与默认值、相对路径校验、补丁应用、YAML 文本的读写 |
 | `src/main/services/project-files.service.ts` | 读盘、**新建 / 重命名 / 删除**（用户内容的唯一写入点）、范围校验、错误码翻译 |
 | `src/main/services/project-config.service.ts` | `.nide` 的读写：初始化（只在创建项目时）、静默重建、配置更新与目录补齐 |
-| `src/main/ipc/project.ipc.ts` | 文件树与配置的 IPC 通道；允许访问的根在这里定 |
+| `src/main/ipc/project.ipc.ts` | 文件树与配置的 IPC 通道；允许访问的根在这里定，**删除的二次确认也在这里问**（问哪一句由 `entryKindAt` 读出来的类型决定） |
 | `src/shared/project/tree.ts` | 行表构建（含「空目录」这个标记）+ 「这个目录的子项该不该显示」的判定（都是纯逻辑、可单测；判定里的「限制在哪些根里」当前无界面入口） |
-| `src/renderer/src/explorer/ExplorerView.tsx` | 文件树界面：渲染行表、缩进辅助线、右键菜单（新建 / 重命名 / 删除）、悬浮全名、名字对话框与删除确认框的持有者 |
+| `src/renderer/src/explorer/ExplorerView.tsx` | 文件树界面：渲染行表、缩进辅助线、右键菜单（新建 / 重命名 / 删除）、悬浮全名、名字对话框的持有者（**删除没有对话框要持有**：那一问由主进程问） |
 | `src/main/plugin-host/host-views.ts` | 内建视图登记表：文件树、版本控制、提交三个视图的 id / 标题 key / 落在哪个区 / 图标 |
 | `src/renderer/src/git/GitView.tsx` | 版本控制占位页（只有一行文案） |
 | `src/renderer/src/git/CommitView.tsx` | 提交占位页（只有一行文案） |
@@ -360,7 +360,7 @@ overview: "overview"
 | `src/renderer/src/stores/explorer.store.ts` | 树的状态：多个根、逐层读、新建 / 重命名 / 删除动作（「限制在哪些根里」的 `pinned` 也在，当前无界面入口） |
 | `src/renderer/src/stores/editor.store.ts` | 标签页集合与活跃标签页；`migratePath` 让正开着的文件跟上改名，`closeSubtree` 关掉被删掉的文件 |
 | `src/renderer/src/editor/EditorTabs.tsx` | 标签页条 + Monaco，以及 model 的生命周期 |
-| `src/renderer/src/ui/ConfirmDialog.tsx` | 通用二次确认框（删除用它，`danger` 配色且初始焦点在「取消」上） |
+| `src/renderer/src/ui/ConfirmDialog.tsx` | 通用二次确认框（删除用它，`danger` 配色且初始焦点在「取消」上）；由 `ui/ConfirmHost` 按主进程的请求摆出来 |
 | `src/renderer/src/ui/ContextMenu.tsx` | 通用右键菜单；子菜单（「新建」那一层）也在这里 |
 
 ### 行表：树为什么是「拍平了渲染」的
@@ -422,8 +422,10 @@ overview: "overview"
 - 右键一个**空目录**：它本身**不该有展开箭头**（指向它时也没有），点它不做任何事；
   它不是空的（里面有东西）时箭头照常，能展开；
 - **还没读过的目录**照常带箭头（展开一下就知道了）；
-- 右键一个空目录 -> 「删除」：确认框出现，**初始焦点在「取消」上**（直接按回车不该删掉东西）；
-  确认之后它从树里消失；
+- 右键一个空目录 -> 「删除」：确认框出现（**由主进程问出来**的，不是这一层画的），
+  **初始焦点在「取消」上**（直接按回车不该删掉东西）；确认之后它从树里消失；
+- 在确认框里点「取消」：**什么都不该发生，也不该在树顶冒出任何提示**（那是用户的决定，
+  不是失败）。
 - 右键一个**非空目录** -> 「删除」：确认框要说清「里面的东西会一起删掉」；确认之后
   整个目录（含子目录）都没了，**树上那些展开过的子项也一并消失**（不是只消失最外面那一层）；
 - 先把一个文件打开（标签页出现），再删掉它的父目录：那个标签页应当**自动关掉**，
