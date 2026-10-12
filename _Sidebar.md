@@ -8,6 +8,7 @@
 - [设置窗口](Settings-Window)
 - [插件系统](Plugin-System)
 - [本地化](Localization)
+- [主题](Theme)
 - [日志](Logging)
 - [目录结构](Project-Layout)
 - [开发与命令](Development)

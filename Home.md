@@ -18,6 +18,7 @@
 | [设置窗口](Settings-Window) | 设置树、草稿模型、插件启用 / 禁用 |
 | [插件系统](Plugin-System) | manifest 契约、贡献点、宿主扫描与沙箱文件 API |
 | [本地化](Localization) | 四层本地化机制、逐 key 瀑布、语言包安装 |
+| [主题](Theme) | 内置深色 / 浅色两套、浅色是深色的逐条翻译 |
 | [目录结构](Project-Layout) | 仓库各目录的职责 |
 | [开发与命令](Development) | 环境要求、npm 脚本 |
 | [开发期元素溯源](Dev-Source-Navigation) | Alt + 右键点击元素跳到对应源码 |
