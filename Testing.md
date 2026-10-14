@@ -22,6 +22,10 @@ npm test
 - **重命名与删除的写盘**：绝不覆盖（文件 / 目录 / 符号链接占着名字时都拒绝）、不跟着
   符号链接走（递归删链接会走到根外面）、跑不出允许的根、只改大小写时不留中间名、
   **根自己不能删**、目标本来就不在了算成功（起真的临时目录，用真的文件与链接去撞它）
+- **保存的写盘**：覆盖式写入写的就是那一个文件（多字节内容与 CRLF 原样落盘）、
+  保存后目录里不留临时件、根外写不了、不跟着符号链接写（链接指向的根外文件一个字没动）、
+  目标已经不在了**不**重建、宿主读不懂的格式不写、超出上限的正文不写、
+  正文不是字符串时拒绝；以及宿主的临时件不进文件树（按前缀判，`.gitignore` 照常列出）
 - **项目配置**的纯逻辑：四个键与默认值、相对路径校验（`..` / 绝对路径 / 盘符 / 空段落）、
   补丁「一项不合格就一项都不改」、`config.yml` 的解析与序列化（含引号转义、坏写法判坏）
 - 插件启用状态偏好的纯逻辑：坏文件降级、脏 id 与重复项的收敛、无变化时不产生新对象
@@ -43,6 +47,7 @@ npm test
 | `test/shared/confirm/confirm-contract.test.ts` | 二次确认契约的两个纯函数：`{ confirm: false }` 的判定（坏载荷一律按「要问」）与回答的形状校验 |
 | `test/main/services/project-files-rename.test.ts` | 重命名的写盘（`src/main/services/project-files.service.ts`）：不覆盖、不跟链接、根边界、只改大小写 |
 | `test/main/services/project-files-delete.test.ts` | 删除的写盘（同一模块）：根不能删、不跟链接（含目录链接）、根外删不掉、本来就不在算成功 |
+| `test/main/services/project-files-write.test.ts` | 保存的写盘（同一模块）：覆盖式写入、临时件 + 原子替换不留痕、目标没了不重建、不跟链接、不写读不懂的格式、超出上限拒绝、临时件不进树 |
 | `test/shared/plugin-api/plugin-preference.test.ts` | 插件启用状态偏好的纯逻辑（`src/shared/plugin-api/preference.ts`） |
 | `test/fixtures/plugin-fixture.ts` | 测试用插件夹具 |
 
@@ -53,15 +58,16 @@ npm test
 自定义标题栏的一切（拖拽、三个窗口按钮、设置下拉）、设置窗口（设置树、草稿模型、
 插件启用/禁用、右键菜单），以及三处**落盘与目录检查**：项目的
 （`src/main/services/project-store.ts`）、项目文件的读取与新建
-（`src/main/services/project-files.service.ts`，**写盘在这一层** —— 其中重命名与删除有
-测试，读取与新建还没有）、项目配置的（`src/main/services/project-config.service.ts`：
+（`src/main/services/project-files.service.ts`，**写盘在这一层** —— 其中重命名、删除与
+保存有测试，读取与新建还没有）、项目配置的（`src/main/services/project-config.service.ts`：
 初始化、静默重建、更新配置）与插件启用状态的（`src/main/plugin-host/preference.ts`）——
-它们依赖 electron 与 fs（重命名与删除那两份只依赖 fs）。
+它们依赖 electron 与 fs（重命名、删除与保存那三份只依赖 fs）。
 
 **文件树与标签页本身也没有自动化测试**：树的展开 / 过滤 / 缩进辅助线 / 空目录不画箭头 /
-右键菜单与名字对话框、标签页切换、Monaco model 的生命周期全在渲染进程里，
-需要手动 `npm run dev` 验证（清单见 [项目文件与编辑器](Project-Files)）。删除确认框也
-在那份清单里 —— 它现在由主进程问出来，界面只负责显示与转达。
+右键菜单与名字对话框、标签页切换、Monaco model 的生命周期、保存的四条入口与关标签页时
+那一问（连同它的关闭队列）全在渲染进程里，需要手动 `npm run dev` 验证（清单见
+[项目文件与编辑器](Project-Files)）。删除确认框也在那份清单里 —— 它现在由主进程问出来，
+界面只负责显示与转达。
 
 ## 与门禁的关系
 

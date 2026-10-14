@@ -21,7 +21,7 @@ src/
     services/                主进程服务
       file.service.ts        插件沙箱用的文件读写
       project-store.ts       「打开过的文件夹」持久化（userData）
-      project-files.service.ts  项目文件树读盘（逐层读目录、读文本文件、新建 / 重命名 / 删除）
+      project-files.service.ts  项目文件树读盘（逐层读目录、读文本文件、新建 / 重命名 / 删除 / 保存）
       project-config.service.ts 项目配置（.nide）：初始化、静默重建、配置更新
   preload/                   contextBridge 桥接层（同步暴露启动 locale、日志级别、窗口种类与项目路径；
                              其余是各业务通道的薄封装，含行为级确认的回答端口）
@@ -37,7 +37,8 @@ src/
     ui/                      与功能无关的小组件：菜单行 / 下拉面板、右键菜单、确认框（含行为级
                              确认的落点 ConfirmHost）、内置图标外壳
     stores/                  zustand store
-    layout/ editor/ explorer/  工作台骨架、Monaco 与标签页、文件树（含新建 / 重命名的名字对话框）
+    layout/ editor/ explorer/  工作台骨架、Monaco 与标签页（含保存与「未保存」那一问）、
+                             文件树（含新建 / 重命名的名字对话框）
     git/                     版本控制与提交两个占位页（内建视图，见 host-view/）
     host-view/               内建视图的占位页外壳
   shared/                    主进程与渲染进程共用的纯逻辑
@@ -63,7 +64,7 @@ test/                        Vitest 测试（按模块分组：main/ shared/ fix
 | `src/shared/logger/` | 日志门面：级别、消息形状、字段归一化 | [日志](Logging) |
 | `src/main/plugin-host/` | 插件宿主：扫描 manifest、注册贡献点；`preference.ts` 持久化启用状态；`host-views.ts` 登记**内建**视图 | [插件系统](Plugin-System) |
 | `src/main/i18n/` | 语言解析、语言包合并、manifest 文案解析 | [本地化](Localization) |
-| `src/main/services/` | 主进程服务：`file.service.ts`（插件沙箱读写）、`project-store.ts`（打开过的文件夹）、`project-files.service.ts`（项目文件读盘、新建 / 重命名 / 删除）、`project-config.service.ts`（`.nide` 的初始化与读写） | [项目与欢迎窗口](Projects) |
+| `src/main/services/` | 主进程服务：`file.service.ts`（插件沙箱读写）、`project-store.ts`（打开过的文件夹）、`project-files.service.ts`（项目文件读盘、新建 / 重命名 / 删除 / 保存）、`project-config.service.ts`（`.nide` 的初始化与读写） | [项目与欢迎窗口](Projects) |
 | `src/main/ipc/project.ipc.ts` | 项目通道：列表 / 打开 / 目录对话框，以及项目文件与项目配置的读写通道（范围校验与**删除、换项目的二次确认**都在这里） | [项目文件与编辑器](Project-Files) |
 | `src/shared/project/` | 项目契约与纯逻辑（列表增删、坏文件降级）、文件树规则（`files.ts`）与项目配置（`config.ts`） | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/window/` | 自绘标题栏、窗口按钮、设置下拉、标题规则；`MainMenu`（菜单栏）与 `ProjectSelector`（项目下拉） | [窗口系统](Window-System) |
@@ -73,7 +74,7 @@ test/                        Vitest 测试（按模块分组：main/ shared/ fix
 | `src/renderer/src/explorer/` | 文件树界面（宿主内建视图）：行表渲染、右键菜单（新建 / 重命名 / 删除）、名字对话框 | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/git/` | 版本控制与提交两个占位页（宿主内建视图，目前各只有一行文案） | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/host-view/` | 内建视图的占位页外壳（整个视图只有一行文案，两个占位视图共用） | [项目文件与编辑器](Project-Files) |
-| `src/renderer/src/editor/` | 中间主编辑区：标签页条、Monaco 与 model 生命周期、Diff 浮层 | [项目文件与编辑器](Project-Files) |
+| `src/renderer/src/editor/` | 中间主编辑区：标签页条、Monaco 与 model 生命周期、保存（读 model 的正文写回磁盘）、关掉一个改过的标签页时那一问、Diff 浮层 | [项目文件与编辑器](Project-Files) |
 | `src/renderer/src/ui/` | 与具体功能无关的小组件（菜单行 / 下拉面板、右键菜单、确认框、行为级确认的落点 `ConfirmHost`、内置图标外壳） | [窗口系统](Window-System) |
 | `src/shared/confirm/` | 行为级二次确认的契约（通道名、请求 / 回答形状、显式跳过那一侧的判定） | [窗口系统](Window-System) |
 | `src/shared/plugin-api/` | 插件契约：manifest schema、视图描述、context、启用状态偏好 | [插件系统](Plugin-System) |
