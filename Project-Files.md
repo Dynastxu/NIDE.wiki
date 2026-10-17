@@ -321,7 +321,7 @@
 
 ```
 新建项目 ──▶ .nide/
-              ├─ config.yml     四个内容目录的相对路径
+              ├─ config.yml     四个内容分区：各段的相对路径 + 角色图鉴名
               └─ .gitignore     目前不忽略任何文件
             chapters/  gallery/  foreshadowing/  overview/     <- 按配置建出来的
 ```
@@ -332,22 +332,32 @@
 ```yaml
 # NIDE project configuration
 # Paths are relative to the project root.
-chapters: "chapters"
-gallery: "gallery"
-foreshadowing: "foreshadowing"
-overview: "overview"
+chapters:
+  path: "chapters"
+gallery:
+  path: "gallery"
+  characters: "characters"
+foreshadowing:
+  path: "foreshadowing"
+overview:
+  path: "overview"
 ```
 
 几条刻意的选择：
 
-- **格式只有顶层、只有字符串**，解析与序列化都在 `src/shared/project/config.ts` 里手写，
-  不引 YAML 库。读者与写者都是宿主，格式是这一层自己定的；换成库就等于把「配置会不会
-  被解析成别的形状」押在依赖版本上，而这一层还要在渲染进程里跑（打进前端包的解析器越
-  小越好）。代价说清楚：**锚点、多行块、嵌套映射、单引号、`true` / 数字这类非字符串值
-  一律判为坏配置**；人手写的普通标量（`chapters: chapters`）与反斜杠路径（Windows 习惯）
-  都认，反斜杠会收敛成 `/`。
-- **四项缺一不可。** 缺键、非法值都不做「逐项回落」——一份残缺的文件被判为有效的后果
-  是之后每个读者都要再防一遍。校验不过就整份重来（见下）。
+- **一段一个分区，值只有字符串**，解析与序列化都在 `src/shared/project/config.ts` 里
+  手写，不引 YAML 库。读者与写者都是宿主，格式是这一层自己定的；换成库就等于把
+  「配置会不会被解析成别的形状」押在依赖版本上，而这一层还要在渲染进程里跑（打进
+  前端包的解析器越小越好）。代价说清楚：**锚点、多行块、流式集合、单引号、`true` /
+  数字这类非字符串值一律判为坏配置**；人手写的普通标量（`path: chapters`）、两格或
+  四格缩进、以及反斜杠路径（Windows 习惯）都认，反斜杠会收敛成 `/`。
+- **图鉴那一段多一个 `characters`**：角色图鉴的目录名（相对图鉴目录的一层），章节表单
+  的「出场角色」从它里面选。它原先单独记在 `.nide/gallery.yml` 里，后来并进了这一份
+  —— 两份文件改的是同一件事（项目结构），删掉其中一份就只剩半份配置。旧项目由
+  `loadProjectConfig` 读到旧格式时合并一次，随后删掉那份 `gallery.yml`。
+- **四段缺一不可，图鉴那一段还要有 `characters`。** 缺键、非法值都不做「逐项回落」
+  ——一份残缺的文件被判为有效的后果是之后每个读者都要再防一遍。校验不过就整份重来
+  （见下）。
 - **目录名英文**，且落在**项目根下**。显示名该由界面本地化，磁盘结构不该随界面语言变；
   `..`、`/` 开头、盘符路径与空段落一律拒绝，因为它们能把目录建到项目外面去。
 - **`.nide` 自己不能当内容目录**：把 `chapters` 指到 `.nide/...` 的补丁会被拒（`conflicts`），
@@ -363,6 +373,7 @@ overview: "overview"
 | 打开已有项目 / 打开文件夹 | **不初始化**。只有真正读到配置时才会补上缺的东西（见下行） |
 | 读配置时 `.nide` 或 `config.yml` 不在 | **静默重建**默认配置与四个目录，不弹错 |
 | 读配置时 `config.yml` 读不出来 / 解析失败 | 同上：用默认配置覆盖它 —— 一份读不懂的配置留着的唯一后果是每次启动都再失败一次 |
+| 读配置时 `config.yml` 是**合并之前那一版**（扁平四项） | 与 `.nide/gallery.yml` 合成一份新格式写回去，随后删掉那份旧文件 |
 | 读配置时某个内容目录被手删了 | 补建回来（配置说它在那儿） |
 
 「静默重建」是针对 `.nide` 的：它是宿主的元数据，不是用户的稿子，删掉它只意味着
@@ -375,7 +386,7 @@ overview: "overview"
 | 通道 | 方向 | 说明 |
 |---|---|---|
 | `host:project-read-config` | invoke | 读当前项目配置；**不传路径**，根由主进程取当前项目。没有项目时给 null |
-| `host:project-update-config` | invoke | 只收已知的四个键的字符串补丁；返回被拒的项（`rejected` / `conflicts`） |
+| `host:project-update-config` | invoke | 只收已知的四个分区的补丁（`{ chapters: { path } }`、图鉴那一段还可以带 `characters`）；返回被拒的项（`rejected` / `conflicts`） |
 | `host:project-read-dir` | invoke | 读一层目录（文件树逐层读的那个） |
 | `host:project-read-file` | invoke | 读一个纯文本 / Markdown 文件 |
 | `host:project-write-file` | invoke | 保存：把正文写回一个**已存在**的文件。只收路径 + 内容，覆盖的是这个路径本身（保存不是另存为）；不覆盖式的格式与跑出项目的路径都被拒 |
@@ -546,17 +557,25 @@ overview: "overview"
 `npm run dev`，用欢迎窗口的「新建项目」选一个**空目录**，然后：
 
 - 项目根下应当出现 `.nide/` 与四个目录（`chapters` / `gallery` / `foreshadowing` /
-  `overview`），`.nide/` 里有 `config.yml` 与 `.gitignore`（后者只有两行注释）；
+  `overview`），`.nide/` 里只有 `config.yml` 与 `.gitignore`（后者只有两行注释）——
+  图鉴注册表已经并进 `config.yml`，不该再多出一份 `gallery.yml`；
+- `config.yml` 里应当有四段（`chapters` / `gallery` / `foreshadowing` / `overview`），
+  图鉴那一段还带着 `characters`；默认角色图鉴的字段表在
+  `gallery/characters/config.yml`；
 - 左侧文件树里**看不到** `.nide`，但四个内容目录都在树上；
 - 关掉应用，再用「打开」选一个**已有**项目（把它的 `chapters` 删掉），确认打开之后
   目录**没有**长回来 —— 打开项目不该建东西；
 - 打开应用后手动删掉整个 `.nide`，再展开一次文件树的根（触发一次目录读取），
   `.nide` 与 `config.yml` 应当被重新生成且内容仍是默认值；日志里只有一行
-  `Project configuration regenerated`，界面**不报错**；
-- 手动把 `config.yml` 改成一个坏写法（例如删掉 `overview` 那一行，或写
-  `chapters: [unclosed`），同样触发一次读取：配置文件应当被默认配置覆盖；
-- 手动把 `chapters` 改成 `manuscript`（合法写法），重新打开项目：文件树里应当出现
-  `manuscript` 目录，旧的 `chapters` 目录**仍然在**。
+  `The project configuration is invalid; regenerating it`（或它那条「文件不在」的口径），
+  界面**不报错**；
+- 手动把 `config.yml` 改成一个坏写法（例如删掉 `overview` 那一整段，或写
+  `path: [unclosed`），同样触发一次读取：配置文件应当被默认配置覆盖；
+- 手动把 `chapters` 那一段的 `path` 改成 `manuscript`（合法写法），重新打开项目：
+  文件树里应当出现 `manuscript` 目录，旧的 `chapters` 目录**仍然在**；
+- 把 `config.yml` 换回合并之前那一版（四项扁平标量）、再放一份写着 `characters: "人物"`
+  的 `.nide/gallery.yml`，重新打开项目：`config.yml` 应当变成新格式且 `characters` 是
+  `人物`，`gallery.yml` **被删掉**，`gallery/人物` 仍然是原来的角色图鉴。
 
 ---
 

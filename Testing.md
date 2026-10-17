@@ -26,8 +26,9 @@ npm test
   保存后目录里不留临时件、根外写不了、不跟着符号链接写（链接指向的根外文件一个字没动）、
   目标已经不在了**不**重建、宿主读不懂的格式不写、超出上限的正文不写、
   正文不是字符串时拒绝；以及宿主的临时件不进文件树（按前缀判，`.gitignore` 照常列出）
-- **项目配置**的纯逻辑：四个键与默认值、相对路径校验（`..` / 绝对路径 / 盘符 / 空段落）、
-  补丁「一项不合格就一项都不改」、`config.yml` 的解析与序列化（含引号转义、坏写法判坏）
+- **项目配置**的纯逻辑：四个分区与默认值、相对路径校验（`..` / 绝对路径 / 盘符 / 空段落）、
+  角色图鉴名只能一段、补丁「一个分区不合格就一项都不改」、`config.yml` 的解析与序列化
+  （含引号转义、坏写法判坏），以及合并之前那一版两份文件的读取（扁平配置 + `gallery.yml`）
 - 插件启用状态偏好的纯逻辑：坏文件降级、脏 id 与重复项的收敛、无变化时不产生新对象
 
 对应文件：
@@ -42,12 +43,13 @@ npm test
 | `test/shared/project/project-store.test.ts` | 项目列表的纯逻辑（`src/shared/project/index.ts`） |
 | `test/shared/project/project-files.test.ts` | 文件树的纯逻辑（`src/shared/project/files.ts`）：格式判定、忽略表、路径包含、排序、名字校验 |
 | `test/shared/project/project-tree.test.ts` | 文件树的**行表构建与可见性判定**（`src/shared/project/tree.ts`）：子项有没有进行表、只看某一支、缩进辅助线 |
-| `test/shared/project/project-config.test.ts` | 项目配置的纯逻辑（`src/shared/project/config.ts`）：配置形状、路径校验、补丁应用、`config.yml` 的读写 |
+| `test/shared/project/project-config.test.ts` | 项目配置的纯逻辑（`src/shared/project/config.ts`）：配置形状、路径校验、补丁应用、`config.yml` 的读写、旧格式的读取 |
 | `test/shared/project/project-switch.test.ts` | 「这次打开会不会丢掉一个已经打开的项目」（`isProjectSwitch`）：从欢迎窗口打开不问、重复打开同一个不问 |
 | `test/shared/confirm/confirm-contract.test.ts` | 二次确认契约的两个纯函数：`{ confirm: false }` 的判定（坏载荷一律按「要问」）与回答的形状校验 |
 | `test/main/services/project-files-rename.test.ts` | 重命名的写盘（`src/main/services/project-files.service.ts`）：不覆盖、不跟链接、根边界、只改大小写 |
 | `test/main/services/project-files-delete.test.ts` | 删除的写盘（同一模块）：根不能删、不跟链接（含目录链接）、根外删不掉、本来就不在算成功 |
 | `test/main/services/project-files-write.test.ts` | 保存的写盘（同一模块）：覆盖式写入、临时件 + 原子替换不留痕、目标没了不重建、不跟链接、不写读不懂的格式、超出上限拒绝、临时件不进树 |
+| `test/main/services/project-config-gallery.test.ts` | 角色图鉴的落盘（`src/main/services/project-config.service.ts`）：新建项目的默认图鉴、改注册表写进 `config.yml`、旧格式两份文件的合并与旧文件清理 |
 | `test/shared/plugin-api/plugin-preference.test.ts` | 插件启用状态偏好的纯逻辑（`src/shared/plugin-api/preference.ts`） |
 | `test/fixtures/plugin-fixture.ts` | 测试用插件夹具 |
 
